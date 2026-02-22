@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/bkucharz/rick-and-morty-api/internal/handlers"
+	"github.com/bkucharz/rick-and-morty-api/internal/rickmorty"
+	"github.com/bkucharz/rick-and-morty-api/internal/service"
 )
 
 func main() {
@@ -21,9 +23,16 @@ func main() {
 	host := os.Getenv("HOST")
 
 	addr := host + ":" + port
+	apiClient, err := rickmorty.NewHTTPClient("", nil)
+	if err != nil {
+		log.Fatalf("failed to create rickandmorty client: %v", err)
+	}
 
+	searchService := service.NewSearchService(apiClient)
+	searchHandler := handlers.NewSearchHandler(searchService)
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", handlers.HealthHandler)
+	mux.HandleFunc("GET /search", searchHandler)
 
 	srv := &http.Server{
 		Addr:              addr,
