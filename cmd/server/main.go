@@ -30,9 +30,12 @@ func main() {
 
 	searchService := service.NewSearchService(apiClient)
 	searchHandler := handlers.NewSearchHandler(searchService)
+	topPairsService := service.NewTopPairsService(apiClient)
+	topPairsHandler := handlers.NewTopPairsHandler(topPairsService)
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", handlers.HealthHandler)
 	mux.HandleFunc("GET /search", searchHandler)
+	mux.HandleFunc("GET /top-pairs", topPairsHandler)
 
 	srv := &http.Server{
 		Addr:              addr,
