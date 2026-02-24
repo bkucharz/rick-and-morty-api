@@ -1,10 +1,10 @@
 package rickmorty
 
 type Character struct {
-	ID      int      `json:"id"`
-	Name    string   `json:"name"`
-	URL     string   `json:"url"`
-	Episode []string `json:"episode"`
+	ID       int      `json:"id"`
+	Name     string   `json:"name"`
+	URL      string   `json:"url"`
+	Episodes []string `json:"episode"`
 }
 
 type Location struct {
