@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 )
 
@@ -19,6 +20,7 @@ type Client interface {
 	SearchCharacters(ctx context.Context, term string) ([]Character, error)
 	SearchLocations(ctx context.Context, term string) ([]Location, error)
 	SearchEpisodes(ctx context.Context, term string) ([]Episode, error)
+	GetCharacters(ctx context.Context, ids []string) ([]Character, error)
 }
 
 type HTTPClient struct {
@@ -51,6 +53,15 @@ func (client *HTTPClient) SearchCharacters(ctx context.Context, term string) ([]
 	q := url.Values{}
 	q.Set("name", term)
 	requestURL.RawQuery = q.Encode()
+	return fetchAllPages[Character](ctx, client, requestURL)
+}
+
+func (client *HTTPClient) GetCharacters(ctx context.Context, ids []string) ([]Character, error) {
+	requestURL := client.baseURL.JoinPath("character")
+	if len(ids) > 0 {
+		requestURL = requestURL.JoinPath(fmt.Sprintf("[%s]", strings.Join(ids, ",")))
+		return fetchByIds[Character](ctx, client, requestURL)
+	}
 	return fetchAllPages[Character](ctx, client, requestURL)
 }
 
@@ -137,4 +148,27 @@ func fetchAllPages[T any](ctx context.Context, client *HTTPClient, requestURL *u
 		}
 	}
 	return results, nil
+}
+
+func fetchByIds[T any](ctx context.Context, client *HTTPClient, requestURL *url.URL) ([]T, error) {
+	responseBody, statusCode, err := client.doRequest(ctx, requestURL)
+	if err != nil {
+		return []T{}, fmt.Errorf("fetch page: %w", err)
+	}
+
+	if statusCode != http.StatusOK {
+		if statusCode == http.StatusNotFound {
+			return []T{}, nil
+		}
+
+		return []T{}, fmt.Errorf("%w: status %d for %s", ErrUpstream, statusCode, requestURL.String())
+	}
+
+	data := []T{}
+	err = json.Unmarshal(responseBody, &data)
+	if err != nil {
+		return []T{}, fmt.Errorf("decode paginated response for %s: %w", requestURL.String(), err)
+	}
+
+	return data, nil
 }
